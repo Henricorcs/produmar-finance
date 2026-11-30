@@ -26,6 +26,7 @@ import {
   Wallet,
   X,
   Eye,
+  ListChecks,
 } from "lucide-react";
 import { Button } from "@/components/ui/button";
 import { Input } from "@/components/ui/input";
@@ -56,6 +57,7 @@ import { WeightDialog } from "./weight-dialog";
 import { AnimalFinanceiroTab } from "./animal-financeiro-tab";
 import { LotesTab } from "./lotes-tab";
 import { GruposTab } from "./grupos-tab";
+import { ConferenciaTab } from "./conferencia-tab";
 import { CodigoPODialog } from "./codigo-po-dialog";
 import { RelatorioRebanho, type Filiacao } from "./relatorio-rebanho";
 import { ProtocolosTab, type EtapaFeita } from "./protocolos-tab";
@@ -233,6 +235,7 @@ type Tab =
   | "nascimentos"
   | "saidas"
   | "lotes"
+  | "conferencia"
   | "tanques"
   | "financeiro"
   | "relatorio";
@@ -1120,6 +1123,7 @@ export function AnimaisPageClient({
     },
     { value: "saidas", label: "Saídas", icon: HandCoins },
     { value: "lotes", label: "Lotes", icon: Users },
+    { value: "conferencia", label: "Conferência", icon: ListChecks },
     { value: "tanques", label: "Tanques", icon: Layers },
     { value: "financeiro", label: "Ficha", icon: Wallet },
     { value: "relatorio", label: "Relatório", icon: FileText },
@@ -1895,6 +1899,16 @@ export function AnimaisPageClient({
           membros={grupoAnimais}
           animals={allAnimals}
           breeds={breeds}
+          speciesFixa={temEscolha ? (species as AnimalSpecies) : null}
+        />
+      )}
+
+      {/* ── Aba: Conferência — todo o rebanho por tipo, com o lote de cada um ── */}
+      {tab === "conferencia" && (
+        <ConferenciaTab
+          grupos={grupos}
+          membros={grupoAnimais}
+          animals={allAnimals}
           speciesFixa={temEscolha ? (species as AnimalSpecies) : null}
         />
       )}
