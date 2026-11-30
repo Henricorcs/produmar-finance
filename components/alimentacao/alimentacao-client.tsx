@@ -26,6 +26,7 @@ import {
 import { marcarRefeicao, marcarVarios } from "@/app/(app)/alimentacao/actions";
 import { PessoaDialog } from "./pessoa-dialog";
 import { ValorDialog } from "./valor-dialog";
+import { ConfirmarQuentinhasDialog } from "./confirmar-dialog";
 import type { AlimentacaoPessoa, AlimentacaoRefeicao } from "@/lib/types";
 
 // ─────────────────────────────────────────────────────────────────────────────
@@ -88,6 +89,7 @@ export function AlimentacaoClient({
   const [dialogOpen, setDialogOpen] = useState(false);
   const [editando, setEditando] = useState<AlimentacaoPessoa | null>(null);
   const [valorOpen, setValorOpen] = useState(false);
+  const [confirmarOpen, setConfirmarOpen] = useState(false);
 
   /**
    * O que foi tocado nesta tela e ainda pode não ter voltado do banco: vale
@@ -488,6 +490,22 @@ export function AlimentacaoClient({
               {mostrarArquivados ? "Esconder os arquivados" : `Mostrar ${arquivados} arquivado(s)`}
             </button>
           )}
+
+          {/* Marcou quem comeu: confirma e manda o total de quentinhas no
+              WhatsApp. Fica preso embaixo da tela (acima da barra do celular)
+              enquanto se rola a lista. */}
+          {comeramNoDia > 0 && (
+            <div className="sticky bottom-[calc(4.5rem+env(safe-area-inset-bottom))] sm:bottom-4 z-10 pt-1">
+              <button
+                type="button"
+                onClick={() => setConfirmarOpen(true)}
+                className="w-full flex items-center justify-center gap-2 min-h-[52px] rounded-xl bg-emerald-600 text-base font-semibold text-white shadow-lg hover:bg-emerald-700 active:scale-[0.99] transition"
+              >
+                <Check className="w-5 h-5" strokeWidth={3} />
+                Confirmar {comeramNoDia} {comeramNoDia === 1 ? "quentinha" : "quentinhas"}
+              </button>
+            </div>
+          )}
         </div>
       ) : (
         <div className="space-y-3">
@@ -602,6 +620,12 @@ export function AlimentacaoClient({
       )}
 
       <PessoaDialog open={dialogOpen} onClose={() => setDialogOpen(false)} pessoa={editando} />
+      <ConfirmarQuentinhasDialog
+        open={confirmarOpen}
+        onClose={() => setConfirmarOpen(false)}
+        dia={dia}
+        total={comeramNoDia}
+      />
       <ValorDialog
         open={valorOpen}
         onClose={() => setValorOpen(false)}
