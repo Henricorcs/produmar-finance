@@ -129,7 +129,7 @@ export const APP_MODULES: AppModule[] = [
     tabs: [
       { href: "/diaristas", label: "Colaboradores", short: "Colab.", icon: Users },
       // quem comeu o bandeco em cada dia — lista à parte, só da comida (154)
-      { href: "/alimentacao", label: "Alimentação", short: "Comida", icon: UtensilsCrossed },
+      { href: "/alimentacao", label: "Alimentação", short: "Alimentação", icon: UtensilsCrossed },
     ],
   },
   {
