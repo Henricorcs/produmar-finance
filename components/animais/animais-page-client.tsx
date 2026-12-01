@@ -10,7 +10,6 @@ import {
   ClipboardList,
   HandCoins,
   Hash,
-  LayoutGrid,
   Menu,
   Plus,
   Printer,
@@ -20,7 +19,6 @@ import {
   Settings2,
   Pencil,
   Syringe,
-  Table2,
   Layers,
   Users,
   Wallet,
@@ -51,7 +49,6 @@ import { BirthRequestDialog } from "./birth-request-dialog";
 import { ProtocoloNascimentoDialog } from "./protocolo-nascimento-dialog";
 import { BirthRequestDetailDialog } from "./birth-request-detail-dialog";
 import { QuickAddRow } from "./quick-add-row";
-import { QuickAddBar } from "./quick-add-bar";
 import { RebanhoGrid } from "./rebanho-grid";
 import { WeightDialog } from "./weight-dialog";
 import { AnimalFinanceiroTab } from "./animal-financeiro-tab";
@@ -277,15 +274,6 @@ type SortKey = "tag" | "recente" | "alterado";
 /** Como o rebanho aparece na tela. */
 type View = "numeros" | "planilha";
 
-const VIEWS: {
-  value: View;
-  label: string;
-  icon: React.ComponentType<{ className?: string }>;
-}[] = [
-  { value: "numeros", label: "Números", icon: LayoutGrid },
-  { value: "planilha", label: "Planilha", icon: Table2 },
-];
-
 const SORTS: { value: SortKey; label: string }[] = [
   { value: "tag", label: "Nº do animal" },
   { value: "recente", label: "Cadastrados por último" },
@@ -394,7 +382,7 @@ export function AnimaisPageClient({
    * criação. A planilha larga (raça, peso, pariu, uma coluna por vacina) fica
    * a um toque, para quem está no curral vacinando o lote.
    */
-  const [view, setView] = useState<View>("numeros");
+  const [view] = useState<View>("numeros");
 
   // dialogs
   const [animalDialogOpen, setAnimalDialogOpen] = useState(false);
@@ -1431,30 +1419,8 @@ export function AnimaisPageClient({
                 />
               </div>
 
-              {/* Como ver o rebanho: só os números (a tela limpa) ou a
-                  planilha larga com as colunas de vacina */}
-              <div className="flex flex-1 gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1 sm:flex-none dark:border-slate-700 dark:bg-slate-800/60">
-                {VIEWS.map((v) => {
-                  const Icon = v.icon;
-                  const active = view === v.value;
-                  return (
-                    <button
-                      key={v.value}
-                      type="button"
-                      onClick={() => setView(v.value)}
-                      className={cn(
-                        "flex flex-1 items-center justify-center gap-1.5 h-9 px-2.5 rounded-lg text-xs font-semibold transition-colors active:scale-[0.97] sm:flex-none",
-                        active
-                          ? "bg-white text-produmar-700 shadow-sm dark:bg-slate-900 dark:text-produmar-400"
-                          : "text-slate-500 dark:text-slate-400"
-                      )}
-                    >
-                      <Icon className="w-4 h-4" />
-                      {v.label}
-                    </button>
-                  );
-                })}
-              </div>
+              {/* Os botões Números / Planilha saíram (pedido do dono, 01/12/2026):
+                  o quadro de números já é a tela. */}
 
               {/* Ordem da lista: por número (a de sempre) ou pelo que mexeu por último */}
               <div className="relative flex-1 sm:flex-none">
@@ -1522,12 +1488,8 @@ export function AnimaisPageClient({
               o dia de vacinar o lote inteiro no curral. */}
           {porLote ? null : view === "numeros" ? (
             <>
-              {/* Cadastro rápido: nº + F/M e Enter — o resto é na ficha */}
-              <QuickAddBar
-                species={species === "todos" ? null : species}
-                breedId={racaDoCadastro}
-              />
-
+              {/* O cadastro rápido (nº + F/M + Cadastrar) saiu daqui: repetia o
+                  botão "+ Novo" do alto da tela (pedido do dono, 01/12/2026). */}
               <RebanhoGrid
                 animals={filtered}
                 groupBySpecies={species === "todos"}
@@ -1556,8 +1518,7 @@ export function AnimaisPageClient({
               </div>
               <p className="normal-case text-sm text-slate-500 dark:text-slate-400">
                 Toque no número para abrir a ficha do animal — vacina, peso, parto, foto e
-                tratamento entram por lá. Para vacinar o lote no curral, troque para
-                &quot;Planilha&quot;.
+                tratamento entram por lá.
               </p>
             </>
           ) : (
