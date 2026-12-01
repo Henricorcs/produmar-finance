@@ -66,6 +66,7 @@ import {
 } from "./relatorio-nascimentos-mortes";
 import { ProtocolosTab, type EtapaFeita } from "./protocolos-tab";
 import { DesmameAlerta } from "./desmame-alerta";
+import { VacinaAlerta, type VacinaAlertaLinha } from "./vacina-alerta";
 import { DescarteAlerta } from "./descarte-alerta";
 import {
   GavetaRacas,
@@ -187,6 +188,10 @@ interface Props {
   racaInicial?: string | null;
   /** ?desmame=1 — veio do sino: abre a lista de crias prontas para desmamar. */
   desmameInicial?: boolean;
+  /** Vacinas a dar — brucelose e as anuais (view da migration 156). */
+  vacinasAlerta?: VacinaAlertaLinha[];
+  /** ?vacinas=1 — veio do sino: abre a lista das vacinas a dar. */
+  vacinasInicial?: boolean;
   /** ?descarte=1 — veio do sino: abre a lista dos animais para descarte (147). */
   descarteInicial?: boolean;
   /**
@@ -319,6 +324,8 @@ export function AnimaisPageClient({
   tipoInicial = null,
   racaInicial = null,
   desmameInicial = false,
+  vacinasAlerta = [],
+  vacinasInicial = false,
   descarteInicial = false,
   soBovinos = false,
   previaVaqueiroN1 = false,
@@ -1323,6 +1330,16 @@ export function AnimaisPageClient({
             todos={allAnimals}
             filiacao={filiacao}
             abertoInicial={desmameInicial}
+            onAbrir={(id) => setDetailAnimalId(id)}
+          />
+
+          {/* Alerta de vacinas: brucelose nas fêmeas de 3 a 8 meses e as
+              anuais (clostridiose, raiva, leptospirose) — migration 156.
+              Sem nenhuma a dar, não aparece. */}
+          <VacinaAlerta
+            linhas={vacinasAlerta}
+            animals={speciesAnimals}
+            abertoInicial={vacinasInicial}
             onAbrir={(id) => setDetailAnimalId(id)}
           />
 

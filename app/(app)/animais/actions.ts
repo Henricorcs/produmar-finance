@@ -1689,6 +1689,92 @@ export async function marcarDesmame(animalIds: string[], data: string | null) {
 }
 
 // ─────────────────────────────────────────────────────────────────────────────
+// ALERTA DE VACINAS (migration 156)
+// ─────────────────────────────────────────────────────────────────────────────
+
+/** As vacinas que o alerta acompanha — a mesma regra de nome da view. */
+export type VacinaDoAlerta = "brucelose" | "clostridiose" | "raiva" | "leptospirose";
+
+const PEDACO_DO_NOME: Record<VacinaDoAlerta, string> = {
+  brucelose: "brucel",
+  clostridiose: "clostrid",
+  raiva: "raiva",
+  leptospirose: "lepto",
+};
+
+const semAcento = (s: string) =>
+  s
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .toLowerCase();
+
+/**
+ * "Vacinado" no alerta: grava a dose da vacina (achada pelo nome no cadastro
+ * de bovino) em cada animal, no dia escolhido. Devolve os ids das aplicações
+ * para o "Desfazer" do toque errado.
+ */
+export async function vacinarPeloAlerta(
+  animalIds: string[],
+  vacina: VacinaDoAlerta,
+  data: string
+) {
+  const supabase = createClient();
+  const {
+    data: { user },
+  } = await supabase.auth.getUser();
+  if (!user) return { error: "Não autenticado" };
+  if (animalIds.length === 0) return { error: "Nenhum animal escolhido" };
+  if (!PEDACO_DO_NOME[vacina]) return { error: "Vacina inválida" };
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(data)) return { error: "Data inválida" };
+  if (data > localDateISO()) return { error: "A vacina não pode ser no futuro" };
+
+  const { data: vacinas, error: e1 } = await supabase
+    .from("animal_vaccines")
+    .select("id, name, species, default_dose_ml")
+    .eq("species", "bovino");
+  if (e1) return { error: e1.message };
+  const v = (vacinas ?? []).find((x) => semAcento(x.name).includes(PEDACO_DO_NOME[vacina]));
+  if (!v) return { error: `A vacina "${vacina}" não está no cadastro de vacinas de bovino.` };
+
+  const { data: feitas, error } = await supabase
+    .from("animal_vaccinations")
+    .insert(
+      animalIds.map((id) => ({
+        animal_id: id,
+        vaccine_id: v.id,
+        applied_at: data,
+        dose_ml: v.default_dose_ml && v.default_dose_ml > 0 ? v.default_dose_ml : null,
+        created_by: user.id,
+      }))
+    )
+    .select("id");
+  if (error) return { error: error.message };
+
+  // vacinou → a pendência marcada na mão para essa vacina está resolvida
+  await supabase
+    .from("animal_vaccine_pending")
+    .delete()
+    .in("animal_id", animalIds)
+    .eq("vaccine_id", v.id);
+
+  revalidatePath("/animais");
+  // o sino do topo conta as vacinas a dar
+  revalidatePath("/", "layout");
+  return { ok: true, ids: (feitas ?? []).map((f) => f.id as string) };
+}
+
+/** Desfaz o "Vacinado" do alerta: apaga as aplicações que ele gravou. */
+export async function desfazerVacinasDoAlerta(ids: string[]) {
+  const supabase = createClient();
+  if (ids.length === 0) return { ok: true };
+  const { error } = await supabase.from("animal_vaccinations").delete().in("id", ids);
+  if (error) return { error: error.message };
+  revalidatePath("/animais");
+  revalidatePath("/", "layout");
+  return { ok: true };
+}
+
+// ─────────────────────────────────────────────────────────────────────────────
 // DESPESA COM ANIMAIS — a ficha de custo por espécie (migration 072)
 // ─────────────────────────────────────────────────────────────────────────────
 // A venda já ia para o financeiro; o GASTO com os bichos não tinha onde ser

@@ -2,7 +2,7 @@
 
 import { useState } from "react";
 import Link from "next/link";
-import { Wallet, Bell, LogOut, User as UserIcon, ChevronDown, AlertTriangle, Clock, Milk, ChevronRight, Ban } from "lucide-react";
+import { Wallet, Bell, LogOut, User as UserIcon, ChevronDown, AlertTriangle, Clock, Milk, ChevronRight, Ban, Syringe } from "lucide-react";
 import { getInitials, formatBRL, formatDate } from "@/lib/utils";
 import { signOutAction } from "@/app/login/actions";
 import { ThemeToggle } from "@/components/theme-toggle";
@@ -31,6 +31,8 @@ interface TopbarProps {
   desmames?: number;
   /** Animais do rebanho marcados para descarte (migration 147). */
   descartes?: number;
+  /** Vacinas a dar: brucelose e as anuais (migration 156). */
+  vacinas?: number;
 }
 
 export function Topbar({
@@ -40,12 +42,13 @@ export function Topbar({
   notaEm = null,
   desmames = 0,
   descartes = 0,
+  vacinas = 0,
 }: TopbarProps) {
   const [menuOpen, setMenuOpen] = useState(false);
   const [notifOpen, setNotifOpen] = useState(false);
 
   const overdueCount = notifications.filter((n) => n.isOverdue).length;
-  const hasUnread = notifications.length > 0 || desmames > 0 || descartes > 0;
+  const hasUnread = notifications.length > 0 || desmames > 0 || descartes > 0 || vacinas > 0;
   // Vaqueiro nível 01 (migration 146): o sino é só dos animais (desmame e
   // descarte) — contas a pagar e Configurações não são da conta dele (o
   // middleware nem deixa abrir).
@@ -132,6 +135,28 @@ export function Topbar({
                     </a>
                   )}
 
+                  {/* Alerta de vacinas — leva à lista em Animais (156) */}
+                  {vacinas > 0 && (
+                    <a
+                      href="/animais?vacinas=1"
+                      onClick={() => setNotifOpen(false)}
+                      className="flex items-center gap-3 px-4 py-3 border-b border-slate-100 dark:border-slate-700 hover:bg-slate-50 dark:hover:bg-slate-700/50 transition-colors"
+                    >
+                      <div className="w-7 h-7 rounded-full flex items-center justify-center flex-shrink-0 bg-sky-100 dark:bg-sky-900/40">
+                        <Syringe className="w-3.5 h-3.5 text-sky-600 dark:text-sky-400" />
+                      </div>
+                      <div className="flex-1 min-w-0">
+                        <p className="text-sm font-medium text-slate-800 dark:text-slate-100">
+                          {vacinas} {vacinas === 1 ? "vacina para dar" : "vacinas para dar"}
+                        </p>
+                        <p className="text-xs text-slate-400 dark:text-slate-500 mt-0.5">
+                          Brucelose e anuais (clostridiose, raiva, leptospirose)
+                        </p>
+                      </div>
+                      <ChevronRight className="w-4 h-4 text-slate-400 flex-shrink-0" />
+                    </a>
+                  )}
+
                   {/* Alerta de descarte — leva à lista em Animais (147) */}
                   {descartes > 0 && (
                     <a
@@ -156,7 +181,7 @@ export function Topbar({
 
                   {/* List */}
                   {ehVaqueiroN1 ? (
-                    desmames === 0 && descartes === 0 && (
+                    desmames === 0 && descartes === 0 && vacinas === 0 && (
                       <div className="px-4 py-8 text-center">
                         <Bell className="w-8 h-8 text-slate-300 dark:text-slate-600 mx-auto mb-2" />
                         <p className="text-sm text-slate-400 dark:text-slate-500">

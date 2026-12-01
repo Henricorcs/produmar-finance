@@ -46,7 +46,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
   const desmameAte = mesesAtras(today, 8);
   const desmameDesde = mesesAtras(today, 12);
 
-  const [profile, notifRes, notaRes, desmameRes, descarteRes] = await Promise.all([
+  const [profile, notifRes, notaRes, desmameRes, descarteRes, vacinasRes] = await Promise.all([
     getProfile(),
     supabase
       .from("transactions")
@@ -75,9 +75,14 @@ export default async function AppLayout({ children }: { children: React.ReactNod
       .select("id", { count: "exact", head: true })
       .eq("active", true)
       .not("descarte_em", "is", null),
+    // Alerta de vacinas (migration 156): brucelose nas fêmeas de 3 a 8 meses e
+    // as anuais (clostridiose, raiva, leptospirose). Só o número — a regra
+    // mora na view. Sem a migration a consulta dá erro e o sino só não mostra.
+    supabase.from("v_animal_vacina_alerta").select("animal_id", { count: "exact", head: true }),
   ]);
   const desmames = desmameRes.error ? 0 : desmameRes.count ?? 0;
   const descartes = descarteRes.error ? 0 : descarteRes.count ?? 0;
+  const vacinas = vacinasRes.error ? 0 : vacinasRes.count ?? 0;
 
   const notaRow = notaRes.data as Pick<UserNote, "content" | "updated_at"> | null;
   const nota = notaRow?.content ?? "";
@@ -110,6 +115,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
           notaEm={notaEm}
           desmames={desmames}
           descartes={descartes}
+          vacinas={vacinas}
         />
         <main className="max-w-7xl mx-auto px-4 lg:px-6 pt-6 pb-8">{children}</main>
       </div>
@@ -186,6 +192,7 @@ export default async function AppLayout({ children }: { children: React.ReactNod
         notaEm={notaEm}
         desmames={desmames}
         descartes={descartes}
+        vacinas={vacinas}
       />
       <TabsNav />
       {/* pb-safe-nav limpa a nav fixa (64px) + área segura do dispositivo no mobile */}

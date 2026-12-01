@@ -31,6 +31,7 @@ import type { VaccinationRow } from "@/components/animais/animais-page-client";
 import type { EtapaFeita } from "@/components/animais/protocolos-tab";
 import type { Filiacao } from "@/components/animais/relatorio-rebanho";
 import type { PartoDoRelatorio } from "@/components/animais/relatorio-nascimentos-mortes";
+import type { VacinaAlertaLinha } from "@/components/animais/vacina-alerta";
 
 export const dynamic = "force-dynamic";
 
@@ -56,7 +57,14 @@ function ehNomePO(raca?: string | null): boolean {
 export default async function AnimaisPage({
   searchParams,
 }: {
-  searchParams: { tipo?: string; raca?: string; desmame?: string; descarte?: string; ver?: string };
+  searchParams: {
+    tipo?: string;
+    raca?: string;
+    desmame?: string;
+    descarte?: string;
+    vacinas?: string;
+    ver?: string;
+  };
 }) {
   const supabase = createClient();
 
@@ -243,11 +251,16 @@ export default async function AnimaisPage({
 
   // O protocolo que o vaqueiro deixou PENDENTE nos envios ainda não lançados
   // (migration 138 — sem ela a consulta falha e a conferência segue igual).
-  const { data: pendenciasDoNascimento } = await supabase
-    .from("animal_protocolo_pendencias")
-    .select("*")
-    .not("birth_request_id", "is", null)
-    .limit(1000);
+  const [{ data: pendenciasDoNascimento }, vacinasAlertaRes] = await Promise.all([
+    supabase
+      .from("animal_protocolo_pendencias")
+      .select("*")
+      .not("birth_request_id", "is", null)
+      .limit(1000),
+    // Alerta de vacinas (migration 156 — sem ela a consulta falha e o alerta
+    // só não aparece). A view já traz só bovino do rebanho.
+    supabase.from("v_animal_vacina_alerta").select("*").limit(5000),
+  ]);
 
   // O valor da venda fica fora do que vai para o celular do vaqueiro nível 01.
   const animais = ((animalsRes.data as AnimalWithInfo[]) ?? [])
@@ -351,6 +364,11 @@ export default async function AnimaisPage({
       tipoInicial={searchParams.tipo ?? null}
       racaInicial={searchParams.raca ?? null}
       desmameInicial={searchParams.desmame === "1"}
+      vacinasAlerta={doGado(
+        vacinasAlertaRes.error ? [] : ((vacinasAlertaRes.data as VacinaAlertaLinha[]) ?? []),
+        (r) => r.animal_id
+      )}
+      vacinasInicial={searchParams.vacinas === "1"}
       descarteInicial={searchParams.descarte === "1"}
     />
   );
