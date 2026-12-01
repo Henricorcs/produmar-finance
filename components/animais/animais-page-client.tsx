@@ -60,6 +60,10 @@ import { GruposTab } from "./grupos-tab";
 import { ConferenciaTab } from "./conferencia-tab";
 import { CodigoPODialog } from "./codigo-po-dialog";
 import { RelatorioRebanho, type Filiacao } from "./relatorio-rebanho";
+import {
+  RelatorioNascimentosMortes,
+  type PartoDoRelatorio,
+} from "./relatorio-nascimentos-mortes";
 import { ProtocolosTab, type EtapaFeita } from "./protocolos-tab";
 import { DesmameAlerta } from "./desmame-alerta";
 import { DescarteAlerta } from "./descarte-alerta";
@@ -176,6 +180,8 @@ interface Props {
   grupoAnimais?: AnimalGrupoAnimal[];
   /** Quem é filho de quem, pelo parto lançado — o número da mãe no relatório. */
   filiacao?: Filiacao[];
+  /** Todos os partos lançados — o relatório de nascidos e mortes por mês e raça. */
+  partosDoRelatorio?: PartoDoRelatorio[];
   /** ?tipo= e ?raca= da URL — a escolha do menu de raças ao abrir a página. */
   tipoInicial?: string | null;
   racaInicial?: string | null;
@@ -309,6 +315,7 @@ export function AnimaisPageClient({
   grupos = [],
   grupoAnimais = [],
   filiacao = [],
+  partosDoRelatorio = [],
   tipoInicial = null,
   racaInicial = null,
   desmameInicial = false,
@@ -325,6 +332,8 @@ export function AnimaisPageClient({
   /** Saída sendo desfeita — trava o botão para não desfazer duas vezes. */
   const [undoingExitId, setUndoingExitId] = useState<string | null>(null);
   const [tab, setTab] = useState<Tab>("rebanho");
+  /** Na aba Relatório: a lista do rebanho ou nascidos e mortes. */
+  const [tipoRelatorio, setTipoRelatorio] = useState<"lista" | "nascimentosMortes">("lista");
   const [search, setSearch] = useState("");
   /**
    * O que está escolhido no menu de raças: o rebanho inteiro, um tipo inteiro
@@ -1941,16 +1950,50 @@ export function AnimaisPageClient({
 
       {/* ── Aba: Relatório — número, mãe, nascimento e raça de cada animal ── */}
       {tab === "relatorio" && (
-        <RelatorioRebanho
-          animals={allAnimalsNaEscolha}
-          todos={allAnimals}
-          filiacao={filiacao}
-          escolha={escolha}
-          breeds={breeds}
-          onAbrir={(id) => {
-            if (animals.some((a) => a.id === id)) setDetailAnimalId(id);
-          }}
-        />
+        <div className="space-y-3">
+          {/* Qual relatório: a lista do rebanho ou nascidos e mortes por mês e raça */}
+          <div className="flex gap-1 rounded-xl border border-slate-200 bg-slate-50 p-1 dark:border-slate-700 dark:bg-slate-800/60">
+            {(
+              [
+                ["lista", "Lista do rebanho"],
+                ["nascimentosMortes", "Nascidos e mortes"],
+              ] as const
+            ).map(([v, label]) => (
+              <button
+                key={v}
+                type="button"
+                onClick={() => setTipoRelatorio(v)}
+                className={cn(
+                  "flex-1 h-10 px-2.5 rounded-lg text-sm font-semibold transition-colors active:scale-[0.97]",
+                  tipoRelatorio === v
+                    ? "bg-white text-produmar-700 shadow-sm dark:bg-slate-900 dark:text-produmar-400"
+                    : "text-slate-500 dark:text-slate-400"
+                )}
+              >
+                {label}
+              </button>
+            ))}
+          </div>
+          {tipoRelatorio === "lista" ? (
+            <RelatorioRebanho
+              animals={allAnimalsNaEscolha}
+              todos={allAnimals}
+              filiacao={filiacao}
+              escolha={escolha}
+              breeds={breeds}
+              onAbrir={(id) => {
+                if (animals.some((a) => a.id === id)) setDetailAnimalId(id);
+              }}
+            />
+          ) : (
+            <RelatorioNascimentosMortes
+              partos={partosDoRelatorio}
+              todos={allAnimals}
+              escolha={escolha}
+              breeds={breeds}
+            />
+          )}
+        </div>
       )}
         </div>
       </div>

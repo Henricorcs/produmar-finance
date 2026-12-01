@@ -30,6 +30,7 @@ import type {
 import type { VaccinationRow } from "@/components/animais/animais-page-client";
 import type { EtapaFeita } from "@/components/animais/protocolos-tab";
 import type { Filiacao } from "@/components/animais/relatorio-rebanho";
+import type { PartoDoRelatorio } from "@/components/animais/relatorio-nascimentos-mortes";
 
 export const dynamic = "force-dynamic";
 
@@ -100,6 +101,7 @@ export default async function AnimaisPage({
     gruposRes,
     grupoAnimaisRes,
     filiacaoRes,
+    partosRelatorioRes,
   ] = await Promise.all([
     supabase.from("v_animals").select("*").order("tag", { ascending: true }),
     supabase.from("animal_breeds").select("*").order("name", { ascending: true }),
@@ -230,6 +232,13 @@ export default async function AnimaisPage({
       .select("calf_animal_id, mother_id")
       .not("calf_animal_id", "is", null)
       .limit(20000),
+    // todos os partos, só com o que o relatório de nascidos e mortes precisa
+    // (a lista de partos acima vem só com os 500 mais novos)
+    supabase
+      .from("animal_births")
+      .select("id, birth_date, mother_id, calf_animal_id, calf_sex")
+      .order("birth_date", { ascending: false })
+      .limit(20000),
   ]);
 
   // O protocolo que o vaqueiro deixou PENDENTE nos envios ainda não lançados
@@ -284,6 +293,14 @@ export default async function AnimaisPage({
           (!!r.calf_animal_id && idsDoGado.has(r.calf_animal_id))
         : idsDoGado.has(r.mother_id ?? r.calf_animal_id ?? ""))
   );
+  // os mesmos critérios dos partos acima, para o relatório de nascidos e mortes
+  const partosDoRelatorio = ((partosRelatorioRes.data as PartoDoRelatorio[]) ?? []).filter(
+    (r) =>
+      !filtra ||
+      (soPO
+        ? idsDoGado.has(r.mother_id) || (!!r.calf_animal_id && idsDoGado.has(r.calf_animal_id))
+        : idsDoGado.has(r.mother_id ?? r.calf_animal_id ?? ""))
+  );
   const protocolosDoGado = soGado((protocolosRes.data as AnimalProtocolo[]) ?? []);
   const idsDosProtocolos = new Set(protocolosDoGado.map((p) => p.id));
 
@@ -330,6 +347,7 @@ export default async function AnimaisPage({
       grupos={soGado((gruposRes.data as AnimalGrupo[]) ?? [])}
       grupoAnimais={doGado((grupoAnimaisRes.data as AnimalGrupoAnimal[]) ?? [], (r) => r.animal_id)}
       filiacao={doGado((filiacaoRes.data as Filiacao[]) ?? [], (r) => r.calf_animal_id)}
+      partosDoRelatorio={partosDoRelatorio}
       tipoInicial={searchParams.tipo ?? null}
       racaInicial={searchParams.raca ?? null}
       desmameInicial={searchParams.desmame === "1"}
