@@ -37,9 +37,11 @@ interface Conta {
   machos: number;
   femeas: number;
   mortes: number;
+  /** O número (brinco) de cada animal que morreu, em ordem. */
+  mortos: string[];
 }
 
-const zero = (): Conta => ({ nascidos: 0, machos: 0, femeas: 0, mortes: 0 });
+const zero = (): Conta => ({ nascidos: 0, machos: 0, femeas: 0, mortes: 0, mortos: [] });
 
 /** Um acontecimento já com ano, mês e raça resolvidos. */
 interface Evento {
@@ -49,6 +51,8 @@ interface Evento {
   raca: string;
   tipo: "nascido" | "morte";
   sexo: AnimalSex | null;
+  /** Número do animal — só na morte. */
+  tag?: string;
 }
 
 /** O nome da raça do animal — ou "Bovinos sem raça" quando o cadastro não tem. */
@@ -92,7 +96,14 @@ function montarEventos(
     if (a.exit_reason !== "morte" || !a.exit_date) continue;
     if (!animalNaEscolha(a, escolha)) continue;
     const [y, m] = a.exit_date.split("-").map(Number);
-    eventos.push({ ano: y, mes: m - 1, raca: racaDe(a), tipo: "morte", sexo: a.sex ?? null });
+    eventos.push({
+      ano: y,
+      mes: m - 1,
+      raca: racaDe(a),
+      tipo: "morte",
+      sexo: a.sex ?? null,
+      tag: a.tag,
+    });
   }
 
   return eventos;
@@ -101,6 +112,10 @@ function montarEventos(
 function somar(c: Conta, e: Evento) {
   if (e.tipo === "morte") {
     c.mortes++;
+    if (e.tag) {
+      c.mortos.push(e.tag);
+      c.mortos.sort(porNome);
+    }
     return;
   }
   c.nascidos++;
@@ -188,11 +203,11 @@ export function RelatorioNascimentosMortes({ partos, todos, escolha, breeds }: P
     const linhas: (string | number)[][] = [
       [`Nascidos e mortes ${ano} — ${nomeEscolha}`],
       [],
-      ["Mês", "Raça", "Nascidos", "Machos", "Fêmeas", "Mortes"],
+      ["Mês", "Raça", "Nascidos", "Machos", "Fêmeas", "Mortes", "Nº dos que morreram"],
     ];
     resumo.meses.forEach((m, i) => {
       for (const [raca, c] of m.racas)
-        linhas.push([MESES[i], raca, c.nascidos, c.machos, c.femeas, c.mortes]);
+        linhas.push([MESES[i], raca, c.nascidos, c.machos, c.femeas, c.mortes, c.mortos.join(", ")]);
       if (m.racas.length > 1)
         linhas.push([
           `Total de ${MESES[i].toLowerCase()}`,
@@ -203,9 +218,13 @@ export function RelatorioNascimentosMortes({ partos, todos, escolha, breeds }: P
           m.total.mortes,
         ]);
     });
-    linhas.push([], ["Total do ano por raça"], ["Raça", "", "Nascidos", "Machos", "Fêmeas", "Mortes"]);
+    linhas.push(
+      [],
+      ["Total do ano por raça"],
+      ["Raça", "", "Nascidos", "Machos", "Fêmeas", "Mortes", "Nº dos que morreram"]
+    );
     for (const [raca, c] of resumo.racas)
-      linhas.push([raca, "", c.nascidos, c.machos, c.femeas, c.mortes]);
+      linhas.push([raca, "", c.nascidos, c.machos, c.femeas, c.mortes, c.mortos.join(", ")]);
     const t = resumo.total;
     linhas.push(["TOTAL", "", t.nascidos, t.machos, t.femeas, t.mortes]);
 
@@ -323,6 +342,7 @@ export function RelatorioNascimentosMortes({ partos, todos, escolha, breeds }: P
                           {sexos(c) && (
                             <span className="ml-1 text-[10px] text-slate-400">({sexos(c)})</span>
                           )}
+                          <NumerosMortos tags={c.mortos} />
                         </span>
                         <Numero valor={c.nascidos} cor="verde" />
                         <Numero valor={c.mortes} cor="vermelho" />
@@ -362,6 +382,7 @@ export function RelatorioNascimentosMortes({ partos, todos, escolha, breeds }: P
                   {sexos(c) && (
                     <span className="block text-[10px] text-slate-400">{sexos(c)}</span>
                   )}
+                  <NumerosMortos tags={c.mortos} />
                 </span>
                 <Numero valor={c.nascidos} cor="verde" forte />
                 <Numero valor={c.mortes} cor="vermelho" forte />
@@ -386,6 +407,16 @@ export function RelatorioNascimentosMortes({ partos, todos, escolha, breeds }: P
         </span>
       </p>
     </div>
+  );
+}
+
+/** "Morreu: nº 123" / "Morreram: nº 123, 456" — embaixo da raça. */
+function NumerosMortos({ tags }: { tags: string[] }) {
+  if (tags.length === 0) return null;
+  return (
+    <span className="block text-[11px] font-semibold text-rose-600 dark:text-rose-400">
+      {tags.length === 1 ? "Morreu" : "Morreram"}: nº {tags.join(", ")}
+    </span>
   );
 }
 
