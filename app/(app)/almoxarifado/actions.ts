@@ -389,6 +389,12 @@ export async function updateSupplyMovement(
      * como está; `null` = volta a valer o custo médio do item.
      */
     unit_cost?: number | null;
+    /**
+     * Passar a baixa para outra obra (foi lançada na obra errada). Só vale para
+     * saída; não veio = fica na obra de antes. O estoque não muda: o material
+     * já saiu, só muda quem paga por ele.
+     */
+    obra_id?: string;
   }
 ) {
   const supabase = createClient();
@@ -401,6 +407,9 @@ export async function updateSupplyMovement(
   if (!mov) return { error: "Lançamento não encontrado" };
   if (mov.type === "ajuste")
     return { error: "Ajuste não se corrige — confira o estoque de novo" };
+  if (input.obra_id !== undefined && mov.type !== "saida")
+    return { error: "Só a saída de material vai para uma obra" };
+  if (input.obra_id !== undefined && !input.obra_id) return { error: "Escolha a obra" };
 
   const qty = normQty(input.quantity);
   if (qty <= 0) return { error: "Informe a quantidade" };
@@ -435,6 +444,7 @@ export async function updateSupplyMovement(
       ...(input.unit_cost === undefined
         ? {}
         : { unit_cost: input.unit_cost && input.unit_cost > 0 ? normMoney(input.unit_cost) : null }),
+      ...(input.obra_id === undefined ? {} : { obra_id: input.obra_id }),
     })
     .eq("id", id);
 

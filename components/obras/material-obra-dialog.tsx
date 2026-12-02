@@ -17,6 +17,7 @@ import {
   useLancadorDeMateriais,
 } from "@/components/tecnico/lancador-de-materiais";
 import { ItemDialog } from "@/components/almoxarifado/item-dialog";
+import { SearchableSelect } from "@/components/ui/searchable-select";
 import {
   formatBRL,
   formatBRLInput,
@@ -358,15 +359,28 @@ export function CorrigirMaterialDialog({
   onClose,
   obraNome,
   linha,
+  obras = [],
 }: {
   open: boolean;
   onClose: () => void;
   obraNome: string;
   /** A linha do extrato, que é uma saída de estoque (v_supply_obra_extrato). */
   linha: SupplyObraExtrato;
+  /** As obras para onde a baixa pode passar, quando foi lançada na errada. */
+  obras?: SupplyObraUsage[];
 }) {
   const [isPending, startTransition] = useTransition();
   const [error, setError] = useState<string | null>(null);
+
+  /** A obra que paga este material — trocar corrige baixa lançada na obra errada. */
+  const [obraId, setObraId] = useState(linha.obra_id);
+  const trocouObra = obraId !== linha.obra_id;
+  // obra encerrada não aparece para escolher, a não ser a que já está na baixa
+  const obrasParaEscolher = useMemo(
+    () => obras.filter((o) => o.active || o.id === linha.obra_id),
+    [obras, linha.obra_id]
+  );
+  const obraNova = obras.find((o) => o.id === obraId) ?? null;
 
   const [quantity, setQuantity] = useState("");
   const [person, setPerson] = useState("");
@@ -386,6 +400,7 @@ export function CorrigirMaterialDialog({
   useEffect(() => {
     if (!open) return;
     setEditado(null);
+    setObraId(linha.obra_id);
     setQuantity(String(num(linha.quantity)).replace(".", ","));
     setPerson(linha.person ?? "");
     setDestination(linha.detail ?? "");
@@ -413,6 +428,7 @@ export function CorrigirMaterialDialog({
 
     const qtd = parseQty(quantity);
     if (qtd <= 0) return setError("Informe quanto foi usado");
+    if (!obraId) return setError("Escolha a obra");
     const novoPreco = editado === null ? undefined : valores.preco || null;
 
     startTransition(async () => {
@@ -422,6 +438,7 @@ export function CorrigirMaterialDialog({
         destination,
         movement_date: date,
         unit_cost: novoPreco,
+        ...(trocouObra ? { obra_id: obraId } : {}),
       });
       if (r && "error" in r) {
         setError(r.error ?? "Erro ao corrigir");
@@ -466,6 +483,47 @@ export function CorrigirMaterialDialog({
         </DialogHeader>
 
         <form onSubmit={handleSubmit} className="space-y-4">
+          {obrasParaEscolher.length > 1 && (
+            <div className="space-y-1.5">
+              <Label>Obra</Label>
+              <SearchableSelect
+                items={obrasParaEscolher}
+                value={obraId}
+                onChange={setObraId}
+                getId={(o) => o.id}
+                getLabel={(o) => o.name}
+                renderItem={(o) => (
+                  <div className="flex items-center justify-between gap-2 min-w-0">
+                    <span className="truncate">{o.name}</span>
+                    {o.local_name && (
+                      <span className="text-[10px] text-slate-400 flex-shrink-0 truncate max-w-[7rem]">
+                        {o.local_name}
+                      </span>
+                    )}
+                  </div>
+                )}
+                placeholder="Toque para escolher a obra..."
+                searchPlaceholder="Buscar obra..."
+                telaCheia
+                titulo="Passar para a obra"
+                lembrarRecentes="obras"
+                getDetalhe={(o) => o.local_name}
+                emptyMessage="Nenhuma obra cadastrada"
+              />
+              <p
+                className={`text-[11px] ${
+                  trocouObra
+                    ? "text-amber-600 dark:text-amber-400 font-medium"
+                    : "text-slate-400"
+                }`}
+              >
+                {trocouObra && obraNova
+                  ? `Sai de ${obraNome} e passa para ${obraNova.name}. O estoque não muda — só a obra que paga.`
+                  : "Lançou na obra errada? Troque aqui — o estoque não muda."}
+              </p>
+            </div>
+          )}
+
           <div className="space-y-1.5">
             <Label htmlFor="cm_qty">
               Quantidade{linha.unit ? ` (${linha.unit})` : ""} *

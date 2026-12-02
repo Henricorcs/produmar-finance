@@ -640,6 +640,7 @@ export function ObrasEstoqueTab({
             onClose={fecharMaterial}
             obraNome={materialObra.name}
             linha={materialLinha}
+            obras={obras}
           />
         ) : (
           <MaterialObraDialog
